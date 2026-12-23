@@ -20,7 +20,8 @@ from gammapy.data import (
 from gammapy.data.metadata import ObservationMetaData
 from gammapy.data.pointing import FixedPointingInfo
 from gammapy.data.utils import get_irfs_features
-from gammapy.irf import PSF3D, load_irf_dict_from_file
+from gammapy.irf import Background3D, FoVAlignment, PSF3D, load_irf_dict_from_file
+from gammapy.maps import MapAxis
 from gammapy.utils.cluster import hierarchical_clustering
 from gammapy.utils.coordinates import FoVICRSFrame, FoVAltAzFrame
 from gammapy.utils.fits import HDULocation
@@ -53,6 +54,27 @@ def test_observation(data_store):
 
     c = SkyCoord(83.63333129882812, 22.01444435119629, unit="deg")
     assert_skycoord_allclose(obs.target_radec, c)
+
+
+@pytest.mark.parametrize(
+    "alignment, expected",
+    [
+        (FoVAlignment.ALTAZ, FoVAlignment.ALTAZ),
+        (FoVAlignment.RADEC, FoVAlignment.REVERSE_LON_RADEC),
+    ],
+)
+def test_legacy_hess_background_alignment(alignment, expected):
+    energy = MapAxis.from_energy_edges([1, 2] * u.TeV)
+    lon = MapAxis.from_edges([-1, 1] * u.deg, name="fov_lon")
+    bkg = Background3D(
+        axes=[energy, lon, lon.copy(name="fov_lat")], fov_alignment=alignment
+    )
+    meta = ObservationMetaData(
+        optional={"CREATOR": "SASH FITS::EventListWriter", "HDUVERS": "0.2"}
+    )
+    obs = Observation(bkg=bkg, meta=meta)
+
+    assert obs.bkg.fov_alignment == expected
 
 
 @requires_data()

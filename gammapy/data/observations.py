@@ -111,17 +111,18 @@ class Observation:
     @property
     def bkg(self):
         """Background of the observation."""
-        from gammapy.irf import FoVAlignment
+        from gammapy.irf import BackgroundIRF, FoVAlignment
 
         bkg = self._bkg
         # used for backward compatibility of old HESS data
         try:
             if (
-                bkg
+                isinstance(bkg, BackgroundIRF)
                 and self._meta
                 and self._meta.optional
                 and self._meta.optional["CREATOR"] == "SASH FITS::EventListWriter"
                 and self._meta.optional["HDUVERS"] == "0.2"
+                and bkg.fov_alignment == FoVAlignment.RADEC
             ):
                 bkg._fov_alignment = FoVAlignment.REVERSE_LON_RADEC
         except KeyError:
